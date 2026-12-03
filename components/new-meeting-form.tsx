@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
-import { createMeeting, type MeetingActionState } from '@/app/lib/actions';
+import { createMeeting, type MeetingActionState } from '@/lib/actions';
 
 const initialState: MeetingActionState = {
   errors: {},
