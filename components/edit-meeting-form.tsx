@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
-import { updateMeeting, type MeetingActionState } from '@/app/lib/actions';
+import { useActionState, useMemo } from 'react';
+import { updateMeeting, type MeetingActionState } from '@/lib/actions';
 import type { SacramentMeeting } from '@/lib/meetings-db';
 
 interface EditMeetingFormProps {
@@ -16,12 +16,25 @@ const initialState: MeetingActionState = {
   message: null,
 };
 
+function toDateInputValue(value: unknown): string {
+  if (!value) return '';
+  if (value instanceof Date) {
+    return value.toISOString().slice(0, 10);
+  }
+  const str = String(value).trim();
+  return str.length >= 10 ? str.slice(0, 10) : str;
+}
+
 export function EditMeetingForm({
   meeting,
   defaultSpeakersText,
   defaultAnnouncementsText,
 }: EditMeetingFormProps) {
-  const updateMeetingWithId = updateMeeting.bind(null, String(meeting.id));
+  const updateMeetingWithId = useMemo(
+    () => updateMeeting.bind(null, String(meeting.id)),
+    [meeting.id]
+  );
+
   const [state, formAction, isPending] = useActionState(
     updateMeetingWithId,
     initialState
@@ -47,8 +60,9 @@ export function EditMeetingForm({
             id="date"
             name="date"
             type="date"
-            defaultValue={meeting.date}
+            defaultValue={toDateInputValue(meeting.date)}
             required
+            suppressHydrationWarning
             className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
           />
           {state.errors?.date?.[0] && (
@@ -64,8 +78,9 @@ export function EditMeetingForm({
             id="meetingType"
             name="meetingType"
             type="text"
-            defaultValue={meeting.meetingType}
+            defaultValue={meeting.meetingType ?? ''}
             required
+            suppressHydrationWarning
             className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
           />
           {state.errors?.meetingType?.[0] && (
@@ -85,8 +100,9 @@ export function EditMeetingForm({
             id="presiding"
             name="presiding"
             type="text"
-            defaultValue={meeting.presiding}
+            defaultValue={meeting.presiding ?? ''}
             required
+            suppressHydrationWarning
             className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
           />
           {state.errors?.presiding?.[0] && (
@@ -104,8 +120,9 @@ export function EditMeetingForm({
             id="conducting"
             name="conducting"
             type="text"
-            defaultValue={meeting.conducting}
+            defaultValue={meeting.conducting ?? ''}
             required
+            suppressHydrationWarning
             className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
           />
           {state.errors?.conducting?.[0] && (
@@ -130,6 +147,7 @@ export function EditMeetingForm({
             type="text"
             defaultValue={String(meeting.openingHymn?.number ?? '')}
             required
+            suppressHydrationWarning
             className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
           />
           {state.errors?.openingHymnNumber?.[0] && (
@@ -151,6 +169,7 @@ export function EditMeetingForm({
             type="text"
             defaultValue={meeting.openingHymn?.title ?? ''}
             required
+            suppressHydrationWarning
             className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
           />
           {state.errors?.openingHymnTitle?.[0] && (
@@ -171,6 +190,7 @@ export function EditMeetingForm({
           type="text"
           defaultValue={meeting.openingPrayer ?? ''}
           required
+          suppressHydrationWarning
           className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
         />
         {state.errors?.openingPrayer?.[0] && (
@@ -194,6 +214,7 @@ export function EditMeetingForm({
             type="text"
             defaultValue={String(meeting.sacramentHymn?.number ?? '')}
             required
+            suppressHydrationWarning
             className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
           />
           {state.errors?.sacramentHymnNumber?.[0] && (
@@ -215,6 +236,7 @@ export function EditMeetingForm({
             type="text"
             defaultValue={meeting.sacramentHymn?.title ?? ''}
             required
+            suppressHydrationWarning
             className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
           />
           {state.errors?.sacramentHymnTitle?.[0] && (
@@ -239,6 +261,7 @@ export function EditMeetingForm({
             type="text"
             defaultValue={String(meeting.closingHymn?.number ?? '')}
             required
+            suppressHydrationWarning
             className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
           />
           {state.errors?.closingHymnNumber?.[0] && (
@@ -260,6 +283,7 @@ export function EditMeetingForm({
             type="text"
             defaultValue={meeting.closingHymn?.title ?? ''}
             required
+            suppressHydrationWarning
             className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
           />
           {state.errors?.closingHymnTitle?.[0] && (
@@ -280,6 +304,7 @@ export function EditMeetingForm({
           type="text"
           defaultValue={meeting.closingPrayer ?? ''}
           required
+          suppressHydrationWarning
           className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
         />
         {state.errors?.closingPrayer?.[0] && (
@@ -300,6 +325,11 @@ export function EditMeetingForm({
           defaultValue={defaultSpeakersText}
           className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
         />
+        {state.errors?.speakersText?.[0] && (
+          <p className="mt-1 text-xs text-red-600">
+            {state.errors.speakersText[0]}
+          </p>
+        )}
       </div>
 
       <div>
@@ -316,6 +346,11 @@ export function EditMeetingForm({
           defaultValue={defaultAnnouncementsText}
           className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
         />
+        {state.errors?.announcementsText?.[0] && (
+          <p className="mt-1 text-xs text-red-600">
+            {state.errors.announcementsText[0]}
+          </p>
+        )}
       </div>
 
       <div className="flex justify-end gap-3 pt-2">

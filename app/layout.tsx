@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import './globals.css';
 import { Geist, Geist_Mono } from 'next/font/google';
@@ -42,7 +43,9 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen flex flex-col bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100`}
       >
-        <Header />
+        <Suspense fallback={<div className="h-16 border-b bg-white dark:bg-gray-900" />}>
+          <Header />
+        </Suspense>
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
           {children}
         </main>

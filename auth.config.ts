@@ -1,7 +1,8 @@
 import type { NextAuthConfig } from 'next-auth';
 
 export const authConfig = {
-  secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
+  secret: process.env.BETTER_AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
+  trustHost: true,
   pages: {
     signIn: '/login',
   },
@@ -12,8 +13,9 @@ export const authConfig = {
 
       if (isOnDashboard) {
         if (isLoggedIn) return true;
-        return false; // Redirect unauthenticated users to /login
+        return false; // Redirects unauthenticated users to /login?callbackUrl=...
       }
+
       return true;
     },
   },

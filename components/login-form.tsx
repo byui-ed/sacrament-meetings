@@ -1,10 +1,20 @@
-// components/login-form.tsx
 'use client';
 
-import { useActionState } from 'react';
-import { authenticate } from '@/app/lib/actions';
+import { useActionState, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { authenticate } from '@/lib/actions';
 
 export function LoginForm() {
+  const searchParams = useSearchParams();
+  const [callbackUrl, setCallbackUrl] = useState('/dashboard');
+
+  useEffect(() => {
+    const param = searchParams.get('callbackUrl');
+    if (param) {
+      setCallbackUrl(param);
+    }
+  }, [searchParams]);
+
   const [errorMessage, formAction, isPending] = useActionState(
     authenticate,
     undefined
@@ -12,6 +22,8 @@ export function LoginForm() {
 
   return (
     <form action={formAction} className="space-y-4">
+      <input type="hidden" name="callbackUrl" value={callbackUrl} />
+
       <div>
         <label htmlFor="email" className="block text-sm font-medium">
           Email
@@ -21,9 +33,12 @@ export function LoginForm() {
           type="email"
           name="email"
           required
+          autoComplete="email"
+          suppressHydrationWarning
           className="mt-1 w-full rounded border px-3 py-2"
         />
       </div>
+
       <div>
         <label htmlFor="password" className="block text-sm font-medium">
           Password
@@ -34,9 +49,12 @@ export function LoginForm() {
           name="password"
           minLength={6}
           required
+          autoComplete="current-password"
+          suppressHydrationWarning
           className="mt-1 w-full rounded border px-3 py-2"
         />
       </div>
+
       <button
         type="submit"
         aria-disabled={isPending}
@@ -45,6 +63,7 @@ export function LoginForm() {
       >
         {isPending ? 'Signing in...' : 'Sign In'}
       </button>
+
       {errorMessage && (
         <p role="alert" className="text-sm text-red-600">
           {errorMessage}

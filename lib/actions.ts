@@ -1,4 +1,3 @@
-// app/lib/actions.ts
 'use server';
 
 import { z } from 'zod';
@@ -88,9 +87,28 @@ export type MeetingActionState = {
 async function requireOwnerSession() {
   const session = await auth();
   if (!session?.user) {
-    throw new Error('Not authenticated');
+    redirect('/login');
   }
   return session;
+}
+
+function getSafeRedirectPath(rawCallback: FormDataEntryValue | null): string {
+  const value = typeof rawCallback === 'string' ? rawCallback.trim() : '';
+  if (!value) return '/dashboard';
+
+  if (value.startsWith('/') && !value.startsWith('//')) {
+    return value;
+  }
+
+  try {
+    const parsed = new URL(value);
+    const relative = `${parsed.pathname}${parsed.search}`;
+    return relative.startsWith('/') && !relative.startsWith('//')
+      ? relative
+      : '/dashboard';
+  } catch {
+    return '/dashboard';
+  }
 }
 
 function extractFormInput(formData: FormData) {
@@ -116,11 +134,15 @@ export async function authenticate(
   _prevState: string | undefined,
   formData: FormData
 ): Promise<string | undefined> {
+  const email = String(formData.get('email') ?? '').trim();
+  const password = String(formData.get('password') ?? '');
+  const redirectTo = getSafeRedirectPath(formData.get('callbackUrl'));
+
   try {
     await signIn('credentials', {
-      email: formData.get('email'),
-      password: formData.get('password'),
-      redirectTo: '/dashboard',
+      email,
+      password,
+      redirectTo,
     });
   } catch (error) {
     if (error instanceof AuthError) {
@@ -128,7 +150,7 @@ export async function authenticate(
         case 'CredentialsSignin':
           return 'Invalid email or password.';
         default:
-          return 'Something went wrong.';
+          return `Authentication failed (${error.type}). Check server logs for details.`;
       }
     }
     throw error;
@@ -157,7 +179,9 @@ export async function createMeeting(
     revalidatePath('/dashboard/meetings');
   } catch (error) {
     console.error('Failed to create meeting:', error);
-    throw new Error('Unable to save new meeting. Please try again later.');
+    return {
+      message: 'Unable to save new meeting. Please try again later.',
+    };
   }
 
   redirect('/meetings');
@@ -195,12 +219,14 @@ export async function updateMeeting(
     }
     revalidatePath('/meetings');
     revalidatePath(`/meetings/${numericId}`);
-    revalidatePath(`/meetings/${numericId}/edit`);
+    revalidatePath(`/dashboard/meetings/${numericId}/edit`);
     revalidatePath('/dashboard');
     revalidatePath('/dashboard/meetings');
   } catch (error) {
     console.error(`Failed to update meeting ${id}:`, error);
-    throw new Error('Unable to update meeting. Please try again later.');
+    return {
+      message: 'Unable to update meeting. Please try again later.',
+    };
   }
 
   redirect('/meetings');

@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { auth } from '@/auth';
@@ -8,8 +9,22 @@ import {
   type SacramentMeeting,
 } from '@/lib/meetings-db';
 
+export const metadata: Metadata = {
+  title: 'Edit Sacrament Meeting',
+  description: 'Edit an existing sacrament meeting program.',
+};
+
 interface EditMeetingPageProps {
   params: Promise<{ id: string }>;
+}
+
+function normalizeDateString(value: unknown): string {
+  if (!value) return '';
+  if (value instanceof Date) {
+    return value.toISOString().slice(0, 10);
+  }
+  const str = String(value).trim();
+  return str.length >= 10 ? str.slice(0, 10) : str;
 }
 
 function formatSpeakersForTextarea(
@@ -40,12 +55,14 @@ async function EditMeetingContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const session = await auth();
+  const [{ id }, session] = await Promise.all([params, auth()]);
+
   if (!session?.user) {
-    redirect('/login');
+    redirect(
+      `/login?callbackUrl=${encodeURIComponent(`/dashboard/meetings/${id}/edit`)}`
+    );
   }
 
-  const { id } = await params;
   const numericId = Number(id);
   if (!Number.isInteger(numericId) || numericId <= 0) {
     notFound();
@@ -56,9 +73,14 @@ async function EditMeetingContent({
     notFound();
   }
 
+  const serializedMeeting: SacramentMeeting = {
+    ...meeting,
+    date: normalizeDateString(meeting.date),
+  };
+
   return (
     <EditMeetingForm
-      meeting={meeting}
+      meeting={serializedMeeting}
       defaultSpeakersText={formatSpeakersForTextarea(meeting.speakers)}
       defaultAnnouncementsText={formatAnnouncementsForTextarea(
         meeting.announcements
@@ -69,7 +91,7 @@ async function EditMeetingContent({
 
 export default function EditMeetingPage({ params }: EditMeetingPageProps) {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10 space-y-6">
+    <section className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Edit Sacrament Meeting</h1>
         <Link
@@ -89,6 +111,6 @@ export default function EditMeetingPage({ params }: EditMeetingPageProps) {
       >
         <EditMeetingContent params={params} />
       </Suspense>
-    </main>
+    </section>
   );
 }
