@@ -1,8 +1,11 @@
+// app/lib/actions.ts
 'use server';
 
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { AuthError } from 'next-auth';
+import { auth, signIn } from '@/auth';
 import {
   createMeetingRecord,
   updateMeetingRecord,
@@ -82,6 +85,14 @@ export type MeetingActionState = {
   message?: string | null;
 };
 
+async function requireOwnerSession() {
+  const session = await auth();
+  if (!session?.user) {
+    throw new Error('Not authenticated');
+  }
+  return session;
+}
+
 function extractFormInput(formData: FormData) {
   return {
     date: formData.get('date'),
@@ -101,10 +112,35 @@ function extractFormInput(formData: FormData) {
   };
 }
 
+export async function authenticate(
+  _prevState: string | undefined,
+  formData: FormData
+): Promise<string | undefined> {
+  try {
+    await signIn('credentials', {
+      email: formData.get('email'),
+      password: formData.get('password'),
+      redirectTo: '/dashboard',
+    });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      switch (error.type) {
+        case 'CredentialsSignin':
+          return 'Invalid email or password.';
+        default:
+          return 'Something went wrong.';
+      }
+    }
+    throw error;
+  }
+}
+
 export async function createMeeting(
   _prevState: MeetingActionState,
   formData: FormData
 ): Promise<MeetingActionState> {
+  await requireOwnerSession();
+
   const parsed = MeetingFormSchema.safeParse(extractFormInput(formData));
 
   if (!parsed.success) {
@@ -117,6 +153,8 @@ export async function createMeeting(
   try {
     await createMeetingRecord(parsed.data);
     revalidatePath('/meetings');
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/meetings');
   } catch (error) {
     console.error('Failed to create meeting:', error);
     throw new Error('Unable to save new meeting. Please try again later.');
@@ -130,6 +168,8 @@ export async function updateMeeting(
   _prevState: MeetingActionState,
   formData: FormData
 ): Promise<MeetingActionState> {
+  await requireOwnerSession();
+
   const numericId = Number(id);
   if (!Number.isInteger(numericId) || numericId <= 0) {
     return {
@@ -156,6 +196,8 @@ export async function updateMeeting(
     revalidatePath('/meetings');
     revalidatePath(`/meetings/${numericId}`);
     revalidatePath(`/meetings/${numericId}/edit`);
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/meetings');
   } catch (error) {
     console.error(`Failed to update meeting ${id}:`, error);
     throw new Error('Unable to update meeting. Please try again later.');
@@ -165,6 +207,8 @@ export async function updateMeeting(
 }
 
 export async function deleteMeeting(id: string): Promise<void> {
+  await requireOwnerSession();
+
   const numericId = Number(id);
   if (!Number.isInteger(numericId) || numericId <= 0) {
     throw new Error('Invalid meeting ID.');
@@ -173,6 +217,8 @@ export async function deleteMeeting(id: string): Promise<void> {
   try {
     await deleteMeetingRecord(numericId);
     revalidatePath('/meetings');
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/meetings');
   } catch (error) {
     console.error(`Failed to delete meeting ${id}:`, error);
     throw new Error('Unable to delete meeting. Please try again later.');

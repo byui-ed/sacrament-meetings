@@ -1,7 +1,10 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getMeetingById } from '@/lib/meetings-db';
+import { getMeetingById, type SacramentMeeting } from '@/lib/meetings-db';
+
+export const instant = false;
 
 interface MeetingDetailPageProps {
   params: Promise<{ id: string }>;
@@ -10,6 +13,56 @@ interface MeetingDetailPageProps {
 interface SpeakerItem {
   name?: string;
   topic?: string;
+}
+
+function buildMeetingDescription(meeting: SacramentMeeting): string {
+  const parts = [
+    `${meeting.meetingType} meeting on ${meeting.date}.`,
+    `Presiding: ${meeting.presiding}.`,
+    `Conducting: ${meeting.conducting}.`,
+  ];
+
+  if (meeting.sacramentHymn?.title) {
+    parts.push(`Sacrament hymn: ${meeting.sacramentHymn.title}.`);
+  }
+
+  return parts.join(' ');
+}
+
+export async function generateMetadata({
+  params,
+}: MeetingDetailPageProps): Promise<Metadata> {
+  const { id: rawId } = await params;
+  const id = Number(rawId);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return {
+      title: 'Meeting Not Found',
+      description: 'The requested sacrament meeting program could not be found.',
+    };
+  }
+
+  const meeting = await getMeetingById(id);
+
+  if (!meeting) {
+    return {
+      title: 'Meeting Not Found',
+      description: 'The requested sacrament meeting program could not be found.',
+    };
+  }
+
+  const pageTitle = `${meeting.meetingType} Meeting (${meeting.date})`;
+  const description = buildMeetingDescription(meeting);
+
+  return {
+    title: pageTitle,
+    description,
+    openGraph: {
+      title: pageTitle,
+      description,
+      type: 'article',
+    },
+  };
 }
 
 function formatItem(item: unknown): string {
@@ -59,7 +112,7 @@ async function MeetingProgramDetail({
           <p className="text-sm text-slate-500">Meeting #{meeting.id}</p>
         </div>
         <Link
-          href={`/meetings/${meeting.id}/edit`}
+          href={`/dashboard/meetings/${meeting.id}/edit`}
           className="no-print text-sm font-medium px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 no-underline hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           Edit Meeting

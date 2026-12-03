@@ -1,6 +1,13 @@
-import { Suspense } from 'react';
+import React, { Suspense } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getMeetings } from '@/lib/meetings-db';
+
+export const metadata: Metadata = {
+  title: 'Sacrament Meetings',
+  description:
+    'Browse upcoming and past sacrament meeting schedules, hymns, prayers, and speakers.',
+};
 
 type SacramentMeeting = Awaited<ReturnType<typeof getMeetings>>[number];
 

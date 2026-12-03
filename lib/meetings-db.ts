@@ -1,4 +1,6 @@
 import { neon } from '@neondatabase/serverless';
+import { cacheTag, revalidateTag } from 'next/cache';
+import bcrypt from 'bcryptjs';
 
 export interface HymnInfo {
   number?: number | string;
@@ -44,6 +46,19 @@ export interface MeetingMutationInput {
   announcementsText: string;
 }
 
+export interface AuthUserRecord {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+}
+
+const MEETINGS_TAG = 'sacrament-meetings';
+
+function meetingTag(id: number): string {
+  return `sacrament-meeting-${id}`;
+}
+
 function getSql() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
@@ -73,7 +88,42 @@ function parseLines(raw: string): string[] {
     .filter(Boolean);
 }
 
+export async function getUserByEmail(email: string): Promise<AuthUserRecord | null> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const ownerEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const ownerPasswordHash = process.env.ADMIN_PASSWORD_HASH;
+  const ownerPlainPassword = process.env.ADMIN_PASSWORD;
+  const ownerName = process.env.ADMIN_NAME ?? 'Sacrament Meeting Admin';
+
+  if (!ownerEmail || normalizedEmail !== ownerEmail) {
+    return null;
+  }
+
+  if (ownerPasswordHash) {
+    return {
+      id: 'owner-1',
+      name: ownerName,
+      email: ownerEmail,
+      passwordHash: ownerPasswordHash,
+    };
+  }
+
+  if (ownerPlainPassword) {
+    return {
+      id: 'owner-1',
+      name: ownerName,
+      email: ownerEmail,
+      passwordHash: await bcrypt.hash(ownerPlainPassword, 10),
+    };
+  }
+
+  return null;
+}
+
 export async function getMeetings(searchQuery = ''): Promise<SacramentMeeting[]> {
+  'use cache';
+  cacheTag(MEETINGS_TAG);
+
   if (!process.env.DATABASE_URL) {
     console.error('DATABASE_URL is missing in environment variables.');
     return [];
@@ -136,6 +186,12 @@ export async function getMeetings(searchQuery = ''): Promise<SacramentMeeting[]>
 }
 
 export async function getMeetingById(id: number): Promise<SacramentMeeting | null> {
+  'use cache';
+  cacheTag(MEETINGS_TAG);
+  if (Number.isInteger(id) && id > 0) {
+    cacheTag(meetingTag(id));
+  }
+
   if (!Number.isInteger(id) || id <= 0) {
     return null;
   }
@@ -215,6 +271,8 @@ export async function createMeetingRecord(input: MeetingMutationInput): Promise<
       ${announcements}::jsonb
     )
   `;
+
+  revalidateTag(MEETINGS_TAG, 'max');
 }
 
 export async function updateMeetingRecord(
@@ -259,6 +317,11 @@ export async function updateMeetingRecord(
     RETURNING id
   `;
 
+  if (updated.length > 0) {
+    revalidateTag(MEETINGS_TAG, 'max');
+    revalidateTag(meetingTag(id), 'max');
+  }
+
   return updated.length > 0;
 }
 
@@ -272,4 +335,7 @@ export async function deleteMeetingRecord(id: number): Promise<void> {
     DELETE FROM meetings
     WHERE id = ${id}
   `;
+
+  revalidateTag(MEETINGS_TAG, 'max');
+  revalidateTag(meetingTag(id), 'max');
 }
