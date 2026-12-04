@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sacrament Meeting Planner
 
-## Getting Started
+A full-stack Next.js App Router web application for planning, managing, and sharing weekly sacrament meeting programs. Congregation leaders and clerks can sign in to create, edit, and organize agendas—including presiding/conducting leaders, hymns, prayers, speakers, business items, and announcements—while congregation members and visitors can browse and view live worship programs without creating an account.
 
-First, run the development server:
+---
 
+## Team Members
+
+* **Otu Godwin** — Full-Stack Architecture, Authentication (Auth.js v5), Database Integration & UI
+* **Ssali Arafat** — Frontend Components, Styling & Collaborative Development
+* **Luc Bamigbola** — Collaborative Development, Testing & Feature Implementation
+
+---
+
+## Tech Stack
+
+* **Framework:** Next.js (App Router, Server Actions, Cache Components & Streaming `<Suspense>`)
+* **Language:** TypeScript
+* **Styling:** Tailwind CSS
+* **Authentication:** Auth.js v5 (`next-auth@beta`) with Credentials provider & Edge middleware
+* **Database:** Neon Serverless PostgreSQL (`@neondatabase/serverless`)
+* **Validation & Security:** Zod & `bcryptjs`
+* **Deployment:** Vercel(https://sacrament-meetings-one-phi.vercel.app/)
+
+---
+
+## Local Setup & Installation
+
+### 1. Prerequisites
+* Node.js 18.18+ (or 20+)
+* npm
+* A Neon PostgreSQL database instance
+
+### 2. Clone the Repository & Install Dependencies
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+git clone <https://github.com/byui-ed/sacrament-meetings>
+cd sacrament-meetings
+npm install
